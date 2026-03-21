@@ -74,7 +74,7 @@ def run_test_mode(command: str, config: dict) -> None:
     sys.exit(0)
 
 
-async def run_telegram_mode(config: dict) -> None:
+def run_telegram_mode(config: dict) -> None:
     """Run the bot in Telegram mode."""
     from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
     from telegram.ext import (
@@ -204,7 +204,7 @@ async def run_telegram_mode(config: dict) -> None:
 
     # Run bot
     print("Bot is starting...")
-    await application.run_polling(allowed_updates=Update.ALL_TYPES)
+    application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 
 def main() -> None:
@@ -223,7 +223,7 @@ def main() -> None:
         print("Error: BOT_TOKEN not set in .env.bot.secret")
         sys.exit(1)
 
-    asyncio.run(run_telegram_mode(config))
+    run_telegram_mode(config)
 
 
 if __name__ == "__main__":

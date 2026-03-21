@@ -91,3 +91,91 @@ By the end of this lab, you should be able to say:
 2. [Backend Integration](./lab/tasks/required/task-2.md) — P0: slash commands + real data
 3. [Intent-Based Natural Language Routing](./lab/tasks/required/task-3.md) — P1: LLM tool use
 4. [Containerize and Document](./lab/tasks/required/task-4.md) — P3: containerize + deploy
+
+## Deploy
+
+### Prerequisites
+
+- Docker and Docker Compose installed on VM
+- `.env.docker.secret` file with required environment variables
+- `.env.bot.secret` file with bot-specific secrets
+
+### Environment variables
+
+Create `.env.docker.secret` in the project root with:
+
+```bash
+# Bot configuration
+BOT_TOKEN=your-telegram-bot-token-from-botfather
+
+# LMS API
+LMS_API_KEY=your-lms-api-key
+
+# LLM API (Qwen Code proxy)
+LLM_API_KEY=your-qwen-api-key
+LLM_API_MODEL=coder-model
+QWEN_CODE_API_PORT=42005
+
+# Backend configuration (from existing setup)
+BACKEND_HOST_ADDRESS=127.0.0.1
+BACKEND_HOST_PORT=42002
+BACKEND_CONTAINER_PORT=8000
+# ... other backend env vars from .env.docker.example
+```
+
+### Deploy commands
+
+```bash
+cd ~/se-toolkit-lab-7
+
+# Stop any running bot process
+pkill -f "bot.py" 2>/dev/null || true
+
+# Build and start all services (including the bot)
+docker compose --env-file .env.docker.secret up --build -d
+
+# Check status
+docker compose --env-file .env.docker.secret ps
+
+# View bot logs
+docker compose --env-file .env.docker.secret logs bot --tail 50
+
+# Restart bot if needed
+docker compose --env-file .env.docker.secret restart bot
+
+# Stop everything
+docker compose --env-file .env.docker.secret down
+```
+
+### Verify deployment
+
+1. **Check containers are running:**
+   ```bash
+   docker compose --env-file .env.docker.secret ps
+   ```
+   You should see `bot`, `backend`, `postgres`, `caddy` all with status "Up".
+
+2. **Check bot logs for errors:**
+   ```bash
+   docker compose --env-file .env.docker.secret logs bot
+   ```
+   Look for "Bot is starting..." and "Application started" messages.
+
+3. **Test in Telegram:**
+   - Send `/start` — should receive welcome message
+   - Send `/health` — should see backend status
+   - Send "what labs are available?" — should list labs from LLM
+
+4. **Verify backend is still accessible:**
+   ```bash
+   curl -sf http://localhost:42002/docs
+   ```
+
+### Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| Bot container restarts | Check logs: `docker compose logs bot` — usually missing env var or import error |
+| `/health` fails | Ensure `LMS_API_URL=http://backend:8000` (not localhost) |
+| LLM queries fail | `LLM_API_BASE_URL` must use `host.docker.internal` |
+| Build fails at `uv sync` | Ensure `uv.lock` exists in `bot/` directory |
