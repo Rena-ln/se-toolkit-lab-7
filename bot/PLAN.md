@@ -58,3 +58,4 @@ The bot follows a layered architecture with clear separation of concerns:
 2. Environment-based config: Secrets never committed, loaded from .env.bot.secret
 3. Async API client: httpx async client for efficient concurrent requests
 4. Bearer auth: LMS API uses Authorization: Bearer key header
+
